@@ -1980,6 +1980,7 @@ async function run(): Promise<void> {
       assert.equal(await fulfilmentPage.locator('#upload-preview tbody tr').count(), 41);
       assert.match(await fulfilmentPage.locator('#upload-preview').innerText(), /Unmatched order numbers: 99999999/);
       assert.match(await fulfilmentPage.locator('#upload-preview').innerText(), /Unknown service/);
+      assert.match(await fulfilmentPage.locator('#upload-preview').innerText(), /Rows left out, not saved: row 43 ABC000001 \(Returned before despatch\), not a Shopify order number/);
       assert.match(await fulfilmentPage.locator('#upload-status').innerText(), /Nothing saved/);
       const after = await (await context.request.get('/api/fulfilment')).json() as typeof before;
       assert.equal(after.lastUpload.id, before.lastUpload.id);

@@ -210,6 +210,10 @@ Branch **bf26-email-countdown**. Not a numbered stage: a small public image for 
 
 No migration, Setting, dependency, secret, source read or outbound call. Sample and live behave the same (the image uses no source data). Validation: see DECISIONS, 20 Nov (Email countdown GIF).
 
+## Small change: Fulfilment import skips J&J-only rows · 2 Dec
+
+Branch **fulfilment-skip-non-order-rows**. The J&J ExportOrders import no longer refuses a whole file for a row that is not a despatched Shopify parcel. A row with J&J's own reference (letters then digits) or a Shopify-numbered "Returned before despatch" row is left out and listed on the preview ("Rows left out, not saved: row N reference (service), reason"); nothing stores it. Every other bad cell still refuses the file as before. No migration, Setting, dependency, secret or source read. Detail: DECISIONS, 2 Dec.
+
 ## Next step
 
 **Email countdown per market** is on `bf26-countdown-per-market`, from main `b70c4bb`. It moves the deadline from one 06:00 UK for both markets to UK 07:00 UK and US 07:00 New York (12:00 UK), and the Apple stills to "FRIDAY 7AM" and "FRIDAY 7AM ET". The emails embedding the image send Thu 26 Nov 09:15 UK, so merge and Republish before then, then open `https://one-of-one-dashboard.replit.app/e/bf26-countdown.gif?m=uk` and `?m=us`: the US timer reads five hours more than the UK. Will adds no key or Settings value.

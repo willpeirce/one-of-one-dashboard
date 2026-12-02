@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHmac, randomBytes } from 'node:crypto';
 import test from 'node:test';
-import { parseExport, columns, ImportError, type ParcelRow } from '../src/fulfilment/parser.js';
+import { parseExport, readExport, columns, ImportError, type ParcelRow } from '../src/fulfilment/parser.js';
 import { actualPence, knownService, despatchDay, emptyModel, estimateOrder, learn, leaveOneOutModels, gbpMinor, normaliseService, leastSquares, mixKey, parcelFlags, quantities, warehouseFor, monthlyReminder, type Parcel } from '../src/fulfilment/model.js';
 import { confirmImport, previewImport, readEstimates, readParcels, readUploads, refreshFulfilment, fulfilmentSummary } from '../src/fulfilment/store.js';
 import { cleanOrder, type Order } from '../src/shopify/model.js';
@@ -182,6 +182,14 @@ test('authenticated upload API requires preview and confirmation, never persists
   const uploaded=(await readUploads(db,'sample')).find(u=>u.id===saved.json().uploadId)!;
   assert.equal(uploaded.coverageFrom,'2026-09-30');assert.equal(uploaded.coverageTo,'2026-09-30');
   assert.ok(!JSON.stringify(await readParcels(db,'sample')).includes(privateMarker));
+  const jjOnly=csv({'Reference':'ABC000001','Postage Method':'Returned before despatch','Postage Charge':'0.00','Line Total':'4.0000','Carrier':''}).split('\n')[1]!;
+  const mixed=await app.inject({method:'POST',url:'/api/fulfilment/preview',headers,payload:{fileName:'invented-mixed.csv',csv:csv({'Reference':'990003'})+'\n'+jjOnly}});
+  assert.equal(mixed.statusCode,200,mixed.body);
+  assert.deepEqual(mixed.json().skipped,[{line:3,reference:'ABC000001',service:'Returned before despatch',reason:'not a Shopify order number'}]);
+  assert.deepEqual(mixed.json().rows.map((r:{orderNumber:string})=>r.orderNumber),['990003']);
+  const mixedSaved=await app.inject({method:'POST',url:'/api/fulfilment/confirm',headers,payload:{token:mixed.json().token}});
+  assert.equal(mixedSaved.statusCode,200,mixedSaved.body);assert.equal(mixedSaved.json().saved,1);
+  assert.ok(!(await readParcels(db,'sample')).some(p=>p.orderNumber==='ABC000001'));
   assert.match((await app.inject({url:'/fulfilment',headers})).body,/Sample data/);
 });
 
@@ -272,6 +280,26 @@ test('real ExportOrders services train, including FedEx IOSS, while unknown carr
   const model=learn(parcels,orders);
   assert.equal(model.rates.reduce((n,r)=>n+r.count,0),services.length);
   for (const service of services) assert.ok(model.rates.some(r=>r.service.replace(/\s/g,'').toLowerCase()===service.replace(/\s/g,'').toLowerCase()));
+});
+
+test('J&J-only and returned-before-despatch rows are skipped and listed by physical row; other bad references still reject the file',()=>{
+  const row=(overrides:Parameters<typeof csv>[0])=>csv(overrides).split('\n')[1]!;
+  const jjReturn=row({'Reference':'ABC000001','Postage Method':'Returned before despatch','Postage Charge':'0.00','Line Total':'4.0000','Fulfilment Centre':'Columbus','Carrier':'','Country':'US'});
+  const jjParcel=row({'Reference':'XY12','Fulfilment Centre':'Columbus','Postage Method':'Ground Advantage','Carrier':'USPS','Country':'US'});
+  const shopifyReturn=row({'Reference':'990002','Postage Method':'Returned  Before Despatch','Postage Charge':'0.00','Line Total':'4.0000','Carrier':''});
+  const input='\n﻿'+columns.join(',')+'\n'+row({})+'\n'+jjReturn+'\n'+jjParcel+'\n'+shopifyReturn+'\n';
+  const {rows,skipped}=readExport(input);
+  assert.deepEqual(rows.map(r=>r.orderNumber),['990001']);
+  assert.deepEqual(parseExport(input),rows);
+  assert.deepEqual(skipped,[
+    {line:4,reference:'ABC000001',service:'Returned before despatch',reason:'not a Shopify order number'},
+    {line:5,reference:'XY12',service:'Ground Advantage',reason:'not a Shopify order number'},
+    {line:6,reference:'990002',service:'Returned  Before Despatch',reason:'returned before despatch'},
+  ]);
+  assert.throws(()=>readExport(columns.join(',')+'\n'+jjReturn),{message:'No despatched rows with a Shopify order number to save.'});
+  assert.throws(()=>readExport(columns.join(',')+'\n'+row({})+'\n'+row({'Reference':'ABC000001','Postage Method':''})),{message:'Row 3, Postage Method: invalid format.'});
+  for(const bad of ['990001A','A-1','ABC','12.5','ABCDEFGHI1'])assert.throws(()=>readExport(csv({'Reference':bad})),{message:'Row 2, Reference: invalid format.'});
+  assert.throws(()=>readExport(csv({'Carrier':''})),{message:'Row 2, Carrier: invalid format.'});
 });
 
 test('bad CSV cells name physical 1-based row and allowlisted column without exposing values',()=>{

@@ -5,7 +5,7 @@ import type { Auth } from '../auth.js';
 import type { Database } from '../db.js';
 import type { SourceMode } from '../sources.js';
 import { readSettings } from '../settings.js';
-import { ImportError, parseExport, type ParcelRow } from './parser.js';
+import { ImportError, parseExport, readExport, type ParcelRow } from './parser.js';
 import { confirmImport, fulfilmentSummary, previewImport, readEstimates, readUploads } from './store.js';
 import { fulfilmentPage } from './view.js';
 
@@ -36,11 +36,11 @@ export function registerFulfilment(app:FastifyInstance,db:Database,auth:Auth,mod
     if(!credential)return reply.code(401).send({error:'Sign in to continue.'});
     const body=request.body as {csv?:unknown;fileName?:unknown};
     if(!body||typeof body.csv!=='string'||typeof body.fileName!=='string'||!/^[-\w .()]{1,120}\.csv$/i.test(body.fileName))throw new ImportError('Choose an ExportOrders .csv file with a simple file name.');
-    const rows=parseExport(body.csv), settings=await readSettings(db), token=randomUUID();
+    const {rows,skipped}=readExport(body.csv), settings=await readSettings(db), token=randomUUID();
     for(const [key,value] of pending)if(value.expires<=Date.now()||value.credential===credential)pending.delete(key);
     if(pending.size>=10)throw new ImportError('Too many pending previews. Try again shortly.');
     pending.set(token,{rows,fileName:body.fileName,rate:settings.values.jjGbpPerUsd,credential,expires:Date.now()+15*60_000});
-    return {...await previewImport(db,mode,rows,settings.values.jjGbpPerUsd),token,gbpPerUsd:settings.values.jjGbpPerUsd};
+    return {...await previewImport(db,mode,rows,settings.values.jjGbpPerUsd),skipped,token,gbpPerUsd:settings.values.jjGbpPerUsd};
   });
   app.post('/api/fulfilment/confirm',async(request,reply)=>{
     const credential=await auth.session(request);

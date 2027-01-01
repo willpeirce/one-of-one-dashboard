@@ -51,12 +51,12 @@ ${tickerHtml()}
 <section class="hero" id="hero">
   <div class="left">
     <div class="glass greet">
-        <div class="hero-controls"><div class="seg" role="tablist" id="period" aria-label="Period"><button role="tab" type="button" aria-selected="true" data-period="today">Today</button><button role="tab" type="button" aria-selected="false" data-period="yday">Yesterday</button><button role="tab" type="button" aria-selected="false" data-period="7d">7 days</button><button role="tab" type="button" aria-selected="false" data-period="30d">30 days</button><button role="tab" type="button" aria-selected="false" data-period="pick" id="pickbtn" aria-haspopup="dialog" aria-label="Pick a day or dates"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span id="picklbl">Dates</span></button></div></div>
-      <div>
-        <span class="eyebrow" id="eyebrow"><span data-sample-text="t0032">{{sample:t0032}}</span></span>
-        <h1><span id="greeting" data-sample-text="t0033">{{sample:t0033}}</span></h1>
-        <div class="drops" id="drops" aria-live="polite"></div>
-      </div>
+        <div class="hero-controls"><div class="seg" role="tablist" id="period" aria-label="Period"><button role="tab" type="button" aria-selected="true" data-period="today">Today</button><button role="tab" type="button" aria-selected="false" data-period="yday">Yesterday</button><button role="tab" type="button" aria-selected="false" data-period="7d">7 days</button><button role="tab" type="button" aria-selected="false" data-period="30d">30 days</button><button role="tab" type="button" aria-selected="false" data-period="pick" id="pickbtn" aria-haspopup="dialog" aria-label="Pick a day or dates"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span id="picklbl">Dates</span></button></div><div class="hero-hello">
+          <h1><span id="greeting" data-sample-text="t0033">{{sample:t0033}}</span></h1>
+          <span class="eyebrow" id="eyebrow"><span data-sample-text="t0032">{{sample:t0032}}</span></span>
+          <div class="drops" id="drops" aria-live="polite"></div>
+        </div></div>
+      <div class="sales-road" id="sales-road"></div>
       <div class="hourly" id="hourly-orders"></div>
     </div>
 
@@ -80,6 +80,7 @@ ${tickerHtml()}
       <button type="button" class="profit-line" data-k="profit" data-g="hero" data-state="est" data-source="shopify meta google-ads tiktok" data-mode="sample"><span class="sl">Net profit</span><span class="sv"></span><span class="ss"></span></button>
       <button type="button" class="profit-line after-tax" data-k="afterTax" data-g="hero" data-state="est" data-source="shopify meta google-ads tiktok" data-mode="sample"><span class="sl">After tax</span><span class="sv"></span><span class="ss"></span></button>
     </div>
+    <div class="glass hourly-below" id="hourly-below"></div>
   </div>
 
 </section>

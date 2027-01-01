@@ -14,6 +14,7 @@ import { reviewsFlagLabel, reviewsGreeting, reviewsPanelHtml } from './judgeme/p
 import { homeTestsHtml } from './github-hq/view.js';
 import { handoverFlagHtml } from './gorgias/home-count.js';
 import { homeKitsHtml } from './kits/view.js';
+import { salesRoadHtml } from './sales-road-view.js';
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -33,6 +34,7 @@ export function dashboardPage(snapshot: DashboardSnapshot): string {
     return escapeHtml(value);
   });
   content = homeDialsHtml(content, snapshot.widgets);
+  content = content.replace('<div class="sales-road" id="sales-road"></div>', () => `<div class="sales-road" id="sales-road">${salesRoadHtml(snapshot.road)}</div>`);
   if (snapshot.tests) content = content.replace(/(<section class="chapter tests" id="tests"[^>]*>)[\s\S]*?<\/section>/,
     (_section, tag: string) => `${tag.replace('>', ' data-hq-tests="live">')}${homeTestsHtml(snapshot.tests!)}</section>`);
   if (snapshot.shopify) content = content.replace('<div class="stock-packs" id="stock-packs"></div>', `<div class="stock-packs" id="stock-packs">${stockPacksHtml(snapshot.shopify)}</div>`);

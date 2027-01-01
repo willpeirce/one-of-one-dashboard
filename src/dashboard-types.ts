@@ -152,6 +152,8 @@ export interface SampleText extends SampleProvenance {
 /** Presentation data is deliberately independent of source-key readiness in stage 0b. */
 export interface DashboardSnapshot {
   kits?: import('./kits/presentation-types.js').HomeKits;
+  /** The year's sales against the monthly targets in Settings. Store-wide, whatever the period or market. */
+  road?: import('./sales-target.js').SalesRoad;
   tests?: import('./github-hq/presentation-types.js').HomeTests;
   morningOmissions?: import('./morning/model-types.js').MorningHomeOmissions;
   adSets?: import('./meta-adsets/presentation.js').AdSetsView;

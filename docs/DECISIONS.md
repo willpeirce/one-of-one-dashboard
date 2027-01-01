@@ -1442,3 +1442,20 @@ Will (2 Dec): a J&J ExportOrders file was refused whole because one row carried 
 - **Callers unchanged.** `parseExport` stays as `readExport(csv).rows`, so the sample seed and the existing tests keep their shape. The preview response gains `skipped`; confirm is unchanged.
 - **Sample export.** The invented fixture (and its generator) gains one J&J-only row, so sample mode and the browser check show the new line; its parcel count is unchanged.
 - Considered: storing such rows as unmatched parcels (they would never match an order and would add Needs you noise); skipping only the exact "Returned before despatch" service (a J&J manual order with a real service would still refuse the file).
+
+## 1 Jan 2027 · Sales target tracker on Home
+
+Will (1 Jan) asked for Home to track the year against the sales forecast and to show it at once on the main screen. He saw a mockup and said to build it.
+
+- **Where.** The tracker takes the space the large greeting held in the top panel. The greeting, its dates and the drop line move beside the period switch on one row. The fold budgets are unchanged (hero grid at or under 500px at 390 wide and 410px at 1280), measured with the longest figures the panel can carry.
+- **Phone.** Orders by hour moves below the tiles at 760px and under. The same element moves, so the chart's code, label and keyboard control are untouched. At 1100px and under, "Nothing has dropped" is hidden; a real drop always shows.
+- **The line.** Twelve monthly net sales targets in Settings, each spread evenly over the days of its month. The title is worked out from their total.
+- **The rule.** Judged on finished UK days only, so a part day never reads as behind. Ahead is on or over the line, On track is up to 5% under it, Behind is more than that. Behind is amber, never red.
+- **What counts as finished.** A day is finished once an order poll has succeeded after its midnight. If polling stalls, the judgement holds at the last covered day and the panel names it, instead of counting silent days as zero sales.
+- **The number.** Shopify net sales from the same daily rows as the Net sales tile, all markets. The tracker ignores the period and market switches. One unknown day since 1 January gives "waiting for the full sales history", never a zero.
+- **Orders a day** divides the money still needed each day by the average order of the last seven finished days. It is not a second target to maintain.
+- **No figure in the code.** This repository is public, so every month defaults to zero and Will enters the targets in Settings. Until then the panel links there. Sample mode shows its own invented, labelled year and never uses the saved targets.
+- **Storage.** Additive migration 081 adds `pulse.sales_target_settings`, as 079 and 080 did for theirs. The main settings document gains no key, so a revert can still read Settings. The audit log records which month changed, never the amount.
+- **Home's exact fold pin** in the Morning check was re-taken. The tiles start higher than before: 482.484375px at 390 wide (was 499.0625) and 397.625px at 1280 (was 405.625).
+- **Home's markup pin** was re-taken after a line-by-line diff against main 284e4eb. Only the greeting block, `#sales-road`, the empty `#hourly-below` slot and the `road` snapshot entry differ.
+- Considered: one bar for the whole year (an early month is a sliver of it, so it would look empty until spring); judging today's part day (rejected by the existing rule); a target in orders (the forecast is in money).

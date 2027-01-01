@@ -195,7 +195,8 @@ export async function checkMorning(signedIn: BrowserContext): Promise<void> {
       try {
         await page.goto('/'); await page.locator('html[data-dashboard-ready="true"]').waitFor();
         const top = await page.locator('.hero-grid').evaluate(element => element.getBoundingClientRect().top + scrollY);
-        assert.equal(top, width === 390 ? 499.0625 : 405.625, 'The new Morning way in leaves Home’s fold unchanged to the pixel');
+        // 1 Jan 2027: re-taken for the sales target tracker, which is shorter than the greeting it replaced: 499.0625 became 482.484375 and 405.625 became 397.625.
+        assert.equal(top, width === 390 ? 482.484375 : 397.625, 'The new Morning way in leaves Home’s fold unchanged to the pixel');
         assert.equal(await page.locator('a[href="/morning"]').count(), 2, 'Home links to Morning from the top bar and the account menu');
         for (const way of ['header.top .pills a.pill-morning', 'header.top .account-links a'])
           assert.equal(await page.locator(`${way}[href="/morning"]`).count(), 1, `Home has one Morning link at ${way}`);

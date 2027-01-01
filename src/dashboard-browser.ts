@@ -21,6 +21,7 @@ import { paceEntries, paceTitle, paceState, seriesPaceCardHtml, seriesPaceDial, 
 import type { SeriesPaceMarket } from './series-pace/model.js';
 import { reviewProductTitle, reviewsFlagLabel, reviewsGreeting, reviewsPanelHtml, reviewSheetHtml } from './judgeme/presentation.js';
 import { handoverFlagHtml } from './gorgias/home-count.js';
+import { roadTitle, salesRoadHtml, salesRoadSheetHtml } from './sales-road-view.js';
 
 const states: Record<State, [string, string]> = {
   good: ['Good', '✓'], warn: ['Watch', '△'], decide: ['Decide', '◆'], alarm: ['Alarm', '✕'],
@@ -528,8 +529,28 @@ async function undoDismiss(): Promise<void> {
   void refreshDashboard(new AbortController().signal);
 }
 
+/** Redraw only on a change, so an update never drops keyboard focus from the panel. */
+function renderSalesRoad(): void {
+  const host = get('#sales-road'), html = salesRoadHtml(snapshot.road);
+  if (host.dataset.drawn === html) return;
+  const focused = host.contains(document.activeElement);
+  host.innerHTML = html; host.dataset.drawn = html;
+  if (focused) host.querySelector<HTMLElement>('button,a')?.focus({ preventScroll: true });
+}
+
 function showDetail(element: HTMLElement, reopen = true): void {
   releaseKitSheet();
+  if (element.id === 'sales-road') {
+    if (snapshot.road?.status !== 'ready') return;
+    openDetail = element; openTemplateId = undefined;
+    get('#sh-title').textContent = roadTitle(snapshot.road);
+    get('#sh-dot').className = 'dot info'; get('#sh-dot').textContent = 'i';
+    get('#sh-dl').hidden = true; get('#sh-chart').replaceChildren();
+    get('#sh-extra').innerHTML = salesRoadSheetHtml(snapshot.road);
+    const sheet = get<HTMLDialogElement>('#sheet');
+    if (reopen && !sheet.open) sheet.showModal();
+    return;
+  }
   const reviewId = element.dataset.reviewOpen;
   if (reviewId && snapshot.reviews) {
     const review = snapshot.reviews.rows.find(row => row.id === reviewId);
@@ -674,6 +695,7 @@ function updateSnapshot(next: DashboardSnapshot, initial = false): void {
     element.setAttribute('role', 'img'); element.setAttribute('aria-label', `${rating} out of 5 stars`);
     element.innerHTML = [1, 2, 3, 4, 5].map((star) => `<svg class="${star <= rating ? 'on' : 'off'}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>`).join('');
   });
+  renderSalesRoad();
   renderHero(activeHero(), initial);
   all('#tabs .tab[data-tab]').forEach((tab) => {
     const panel = document.querySelector<HTMLElement>(`[data-panel="${tab.dataset.tab}"]`);
@@ -745,7 +767,17 @@ async function refreshDashboard(signal: AbortSignal): Promise<void> {
   connectUpdates();
 }
 
+/** A phone shows the tiles sooner: orders by hour sits under them there, and beside the tracker on wider screens. */
+function placeHourlyOrders(phone: boolean): void {
+  const chart = get('#hourly-orders');
+  if (phone) get('#hourly-below').append(chart);
+  else get('#sales-road').after(chart);
+}
+
 function boot(): void {
+  const phone = window.matchMedia('(max-width:760px)');
+  placeHourlyOrders(phone.matches);
+  phone.addEventListener('change', event => placeHourlyOrders(event.matches));
   updateSnapshot(JSON.parse(get('#dashboard-state').getAttribute('data-snapshot') ?? '{}') as DashboardSnapshot, true);
   get('#dashboard-state').remove();
   const dates = createDatePicker({ bounds: () => snapshot.bounds, selected: activeHero, apply: applyPickedRange, cancel: cancelRangeRequest });
@@ -786,6 +818,7 @@ function boot(): void {
     if (target.closest('#review-undo')) { void undoDismiss(); return; }
     const review = target.closest<HTMLElement>('[data-review-open]');
     if (review) { showDetail(review); return; }
+    if (target.closest('#sales-road button')) { showDetail(get('#sales-road')); return; }
     if (target.closest('[data-series-use-landing]')) { void saveSeriesTarget(''); return; }
     const element = target.closest<HTMLElement>('[data-series-market],.tile,.profit-line,.rt[data-sheet]');
     if (element && details.has(element)) { showDetail(element); return; }

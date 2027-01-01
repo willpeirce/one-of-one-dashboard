@@ -11,6 +11,7 @@ import type { MetaCampaignView } from './ad-spend/model.js';
 import type { CampaignSyncState } from './ad-spend/campaign-cache.js';
 import { campaignSyncText } from './ad-spend/campaign-status.js';
 import { formatNumber, formatPounds } from './money.js';
+import { monthNames, salesTargetTotal } from './sales-target.js';
 import { creativeFeatureFlags } from './creatives/config.js';
 import type { ActorChoices } from './meta-adsets/activity.js';
 import { appConfig } from './config.js';
@@ -119,7 +120,9 @@ export function settingsPage(snapshot: SettingsSnapshot, shopifyCosts: readonly 
     number('goalNetMarginPercent', 'Net margin goal (%)', { max: 100 }),
     number('paymentFeePercent', 'Payment fee rate (%)', { nullable: true, max: 100 }),
     number('corporationTaxPercent', 'Corporation tax rate (%)', { max: 100 }),
-  ], values)}</div>${collection('overheads', 'Overhead', [
+  ], values)}</div><h3>Sales target by month</h3><p class="setting-help">Net sales, after discounts and refunds, without VAT or postage. Home tracks the year against these.</p><div class="settings-grid">${fields([
+    number('salesTargetYear', 'Target year', { integer: true, min: 2026, max: 2100 }),
+  ], values)}${values.salesTargets.map((target, month) => field(number(String(month), `${monthNames[month]!} (£)`, { max: 100_000_000 }), target, 'salesTargets')).join('')}</div><p class="setting-overheads-total" data-sales-target-total>${salesTargetTotal(values.salesTargets)}</p>${collection('overheads', 'Overhead', [
     { key: 'name', label: 'Name', maxlength: 60 },
     number('monthlyGbp', 'Monthly amount (£)', { max: 1_000_000 }),
     { key: 'startMonth', label: 'Start month (optional)', type: 'month', optional: true },

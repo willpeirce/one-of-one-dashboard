@@ -458,3 +458,101 @@ button[disabled]{cursor:not-allowed}.act[disabled]{opacity:.5}
 .wrap:has(>.hero) .left{gap:10px}
 .wrap:has(>.hero) .hero-controls .seg{margin-bottom:8px}
 @media(max-width:760px){.wrap:has(>.hero) .greet{padding-block:10px}}
+
+/* Sales target tracker: greeting beside the period switch, then the year's line beside orders by hour. */
+.wrap:has(>.hero) .greet{grid-template-columns:minmax(0,1fr) minmax(240px,290px);gap:12px 36px;overflow:visible}
+.wrap:has(>.hero) .hero-controls{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px 16px;min-width:0}
+.wrap:has(>.hero) .hero-controls .seg{margin-bottom:0;flex:none}
+.hero-hello{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:2px 14px;min-width:0}
+.hero-hello h1{flex:none}
+.hero-hello .eyebrow{min-width:0;overflow-wrap:anywhere}
+.hero-hello .drops{margin-top:0;max-width:100%}
+.wrap:has(>.hero) .greet h1{font-size:20px;margin:0;white-space:nowrap}
+.sales-road{min-width:0}
+.sales-road:empty{display:none}
+.road{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:30px;align-items:center;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:var(--r3);background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.road span{min-width:0}
+.road:focus-visible{outline:3px solid var(--accent);outline-offset:6px}
+.road:is(button,a):hover .road-name{text-decoration:underline;text-underline-offset:3px}
+.road-note{grid-template-columns:minmax(0,1fr);gap:4px;min-height:44px;align-content:center}
+div.road-note{cursor:default}
+.road-main,.road-bars{display:grid}
+.road-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.road-head .sample-label{margin:0}
+.road-name{font:600 15px/1.2 var(--disp);color:var(--ink-2)}
+.road-big{margin-top:6px;font:800 46px/1.05 var(--disp);letter-spacing:-.02em;white-space:nowrap}
+.road-big small{font-size:.56em;font-weight:700;letter-spacing:0;color:var(--ink-2)}
+.road-sub{margin-top:5px;font-size:13.5px;color:var(--ink-2)}
+.road-month{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px;color:var(--ink-2)}
+.road-month b{font:700 15px/1.2 var(--disp);color:var(--ink)}
+.road-bar{position:relative;display:block;height:18px;margin:7px 0 6px;border-radius:9px;background:var(--well)}
+.road-bar i{position:absolute;inset:0 auto 0 0;min-width:6px;border-radius:9px 4px 4px 9px;background:var(--accent)}
+.road-bar u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--well)}
+/* One row always: the marker's key drops out of sight before the sentence wraps. */
+.road-need{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;height:18px;overflow:hidden;font-size:13px;line-height:18px;color:var(--ink-2)}
+.road-need b{color:var(--ink);font-weight:700}
+.road-mark{display:flex;align-items:center;gap:6px;flex:none;color:var(--muted);white-space:nowrap}
+.road-mark i{width:3px;height:13px;border-radius:2px;background:var(--ink)}
+.road-year{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:10px}
+.road-year>span{display:grid;gap:2px;text-align:center;font:600 11px/14px var(--disp);color:var(--muted)}
+.road-year em{position:relative;display:block;height:10px;border-radius:4px;background:var(--well);overflow:hidden}
+.road-year em i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.road-year .hit em i{background:var(--good)}
+.road-year .miss em i{background:var(--warn)}
+.road-year .now{color:var(--ink)}
+.road-year .now em{box-shadow:0 0 0 1.5px var(--ink)}
+.hourly-below{padding:14px 16px;min-width:0}
+.hourly-below:empty{display:none}
+@media (max-width:1100px){
+  .road{grid-template-columns:minmax(0,1fr);gap:10px}
+  .hero-hello .drops:has(.drops-clear){display:none}
+}
+@media (max-width:760px){
+  .wrap:has(>.hero) .greet{grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 18px}
+  .wrap:has(>.hero) .hero-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .hero-hello{justify-content:space-between;gap:0 8px}
+  .hero-hello .eyebrow{font-size:12px}
+  .hero-hello .drops{width:100%}
+  .wrap:has(>.hero) .greet h1{font-size:17px}
+  .road{gap:8px}
+  .road-big{font-size:38px;margin-top:3px}
+  .road-sub{margin-top:2px;font-size:13px}
+  .road-bar{height:16px;margin:5px 0 4px}
+  .road-year{margin-top:7px;gap:3px}
+}
+
+.road-sheet{margin-top:14px;font-size:13.5px;color:var(--ink-2)}
+.road-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.road-stats div{display:grid;gap:2px;align-content:start;font-size:12.5px;color:var(--muted)}
+.road-stats b{font:700 24px/1.1 var(--disp);color:var(--ink)}
+.road-chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;font-size:14px;color:var(--ink)}
+.road-key{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.road-key i{width:10px;height:10px;border-radius:3px}
+.road-key i+i,.road-key .road-actual{margin-left:8px}
+.road-target{background:var(--glass-3)}
+.road-actual{background:var(--accent)}
+.road-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:10px 0 16px;padding-top:40px}
+.road-col{position:relative;text-align:center;font-size:11px;color:var(--muted)}
+.road-col.now{color:var(--ink);font-weight:700}
+.road-plot{position:relative;display:block;height:150px;margin-bottom:4px;border-bottom:1px solid var(--line-2)}
+.road-plot i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-radius:4px 4px 0 0}
+.road-plot .road-target{width:min(100%,26px);min-height:1px}
+.road-plot .road-actual{width:min(56%,14px);min-height:2px}
+.road-tip{position:absolute;z-index:1;bottom:100%;left:50%;transform:translateX(-50%);display:none;padding:5px 9px;border-radius:8px;background:var(--pointer-ring);color:var(--ink-2);font-size:11.5px;font-weight:400;white-space:nowrap;pointer-events:none}
+.road-tip b{display:block;color:var(--ink)}
+.road-col:nth-child(-n+3) .road-tip{left:0;transform:none}
+.road-col:nth-child(n+10) .road-tip{left:auto;right:0;transform:none}
+.road-col:hover .road-tip{display:block}
+.road-col:hover .road-target{background:var(--line-2)}
+.road-table{overflow-x:auto}
+.road-table table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.road-table :is(th,td){padding:6px 8px;border-top:1px solid var(--line);text-align:right;font-weight:400;white-space:nowrap}
+.road-table thead th{border-top:0;color:var(--muted);font-weight:600;white-space:normal}
+.road-table :is(th,td):first-child{padding-left:0;text-align:left}
+.road-table .now :is(th,td){color:var(--ink);font-weight:700}
+.road-hit{color:var(--good)}
+.road-miss{color:var(--warn)}
+.road-notes{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.road-notes dt{font:700 14px/1.3 var(--disp);color:var(--ink)}
+.road-notes dd{margin:2px 0 12px}
+@media (max-width:480px){.road-rest{display:none}.road-stats b{font-size:19px}.road-chart{gap:3px}.road-table :is(th,td){padding-inline:5px;font-size:12px}}

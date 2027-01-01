@@ -1,5 +1,6 @@
 import { askDefaults, askModels, type AskSettings } from './ask/protocol.js';
 import { plannerDefaults, type PlannerSettings } from './stock/planner.js';
+import { salesTargetDefaults, type SalesTargetSettings } from './sales-target.js';
 import { defaultCorporationTaxPercent } from './after-tax.js';
 import { adRulesDefaults, type AdRules } from './meta-adsets/settings.js';
 import { appConfig } from './config.js';
@@ -24,7 +25,7 @@ export interface SupplierLeadTime {
   usDays?: number;
 }
 
-export interface Settings extends PlannerSettings, AskSettings {
+export interface Settings extends PlannerSettings, AskSettings, SalesTargetSettings {
   adRules: AdRules;
   goalOrdersPerDay: number;
   goalNetMarginPercent: number;
@@ -175,6 +176,7 @@ export function defaultSettings(): Settings {
     markersPerKit: null,
     pencilsPerKit: null,
     ...plannerDefaults(),
+    ...salesTargetDefaults(),
     ...askDefaults(),
     series: [originalSeries()],
     ...creativeSettingsDefaults(),
@@ -418,6 +420,10 @@ function validatedSettings(input: unknown, legacyOverhead = false): Settings {
       const parsed = object(row, ['product', 'supplier'], path);
       return { product: text(parsed.product, `${path}.product`), supplier: businessText(parsed.supplier, `${path}.supplier`) };
     }, row => row.product.toLowerCase()),
+    salesTargetYear: requiredNumber(value.salesTargetYear, 'salesTargetYear', 2100, true, 2026),
+    salesTargets: Array.isArray(value.salesTargets) && value.salesTargets.length === 12
+      ? Array.from(value.salesTargets, (target, month) => requiredNumber(target, `salesTargets.${month}`, 100_000_000))
+      : invalid('salesTargets'),
     askModel: choice(value.askModel, 'askModel', askModels),
     askDailyCapGbp: requiredNumber(value.askDailyCapGbp, 'askDailyCapGbp', 100),
     series: parseSeries(value.series),
@@ -581,6 +587,7 @@ function storedSettings(input: unknown): Settings {
   const stored: Record<string, unknown> = {
     ...creativeSettingsDefaults(),
     ...plannerDefaults(),
+    ...salesTargetDefaults(),
     ...askDefaults(),
     adRules: adRulesDefaults(),
     metaSources: defaults.metaSources,
@@ -640,31 +647,37 @@ async function hasAskStorage(db: Database): Promise<boolean> {
   return (await db.query<{ present: boolean }>("SELECT to_regclass('pulse.ask_settings') IS NOT NULL AS present")).rows[0]?.present === true;
 }
 
+async function hasTargetStorage(db: Database): Promise<boolean> {
+  return (await db.query<{ present: boolean }>("SELECT to_regclass('pulse.sales_target_settings') IS NOT NULL AS present")).rows[0]?.present === true;
+}
+
 async function ensureSettings(db: Database): Promise<void> {
-  const { series: _series, seasonalMultipliers: _months, reorderSafetyWeeks: _weeks, productSuppliers: _suppliers, askModel: _model, askDailyCapGbp: _cap, ...values } = defaultSettings();
+  const { series: _series, seasonalMultipliers: _months, reorderSafetyWeeks: _weeks, productSuppliers: _suppliers, askModel: _model, askDailyCapGbp: _cap, salesTargetYear: _year, salesTargets: _targets, ...values } = defaultSettings();
   await db.query('INSERT INTO pulse.settings (values) VALUES ($1) ON CONFLICT (singleton) DO NOTHING', [JSON.stringify(values)]);
 }
 
 export async function readSettings(db: Database, options: { seed?: boolean } = {}): Promise<SettingsSnapshot> {
   if (options.seed !== false) await ensureSettings(db);
-  type Row = { version: number; values: Settings; series: Series[] | null; planner: PlannerSettings | null; ask: AskSettings | null };
-  const select = (series: boolean, planner: boolean, ask: boolean) => db.query<Row>(`
+  type Row = { version: number; values: Settings; series: Series[] | null; planner: PlannerSettings | null; ask: AskSettings | null; targets: SalesTargetSettings | null };
+  const select = (series: boolean, planner: boolean, ask: boolean, targets: boolean) => db.query<Row>(`
     SELECT settings.version, settings.values, ${series ? 'configured_series.series' : 'NULL'} AS series,
       ${planner ? 'stock_planner_settings.values' : 'NULL'} AS planner,
-      ${ask ? 'ask_settings.values' : 'NULL'} AS ask FROM pulse.settings
+      ${ask ? 'ask_settings.values' : 'NULL'} AS ask,
+      ${targets ? 'sales_target_settings.values' : 'NULL'} AS targets FROM pulse.settings
       ${series ? 'LEFT JOIN pulse.configured_series USING (singleton)' : ''}
       ${planner ? 'LEFT JOIN pulse.stock_planner_settings USING (singleton)' : ''}
-      ${ask ? 'LEFT JOIN pulse.ask_settings USING (singleton)' : ''} WHERE singleton = true`);
+      ${ask ? 'LEFT JOIN pulse.ask_settings USING (singleton)' : ''}
+      ${targets ? 'LEFT JOIN pulse.sales_target_settings USING (singleton)' : ''} WHERE singleton = true`);
   let rows: Row[];
   try {
-    ({ rows } = await select(true, true, true));
+    ({ rows } = await select(true, true, true, true));
   } catch (error) {
     if ((error as { code?: string })?.code !== '42P01') throw error;
-    ({ rows } = await select(await hasSeriesStorage(db), await hasPlannerStorage(db), await hasAskStorage(db)));
+    ({ rows } = await select(await hasSeriesStorage(db), await hasPlannerStorage(db), await hasAskStorage(db), await hasTargetStorage(db)));
   }
   if (!rows[0] && options.seed === false) return { version: 0, values: defaultSettings() };
   if (!rows[0]) throw new Error('Settings are unavailable');
-  return { version: rows[0].version, values: mergeSeries({ ...rows[0], values: { ...rows[0].values, ...rows[0].planner, ...rows[0].ask } }) };
+  return { version: rows[0].version, values: mergeSeries({ ...rows[0], values: { ...rows[0].values, ...rows[0].planner, ...rows[0].ask, ...rows[0].targets } }) };
 }
 
 export async function saveSettings(db: Database, input: unknown, credentialId: string): Promise<SettingsSaveResult> {
@@ -688,7 +701,10 @@ export async function saveSettings(db: Database, input: unknown, credentialId: s
     const ask = await hasAskStorage(transaction)
       ? (await transaction.query<{ values: AskSettings }>('SELECT values FROM pulse.ask_settings')).rows[0]?.values
       : undefined;
-    const previous = mergeSeries({ values: { ...row.values, ...planner, ...ask }, series: configured ?? null });
+    const targets = await hasTargetStorage(transaction)
+      ? (await transaction.query<{ values: SalesTargetSettings }>('SELECT values FROM pulse.sales_target_settings')).rows[0]?.values
+      : undefined;
+    const previous = mergeSeries({ values: { ...row.values, ...planner, ...ask, ...targets }, series: configured ?? null });
     const deleted = previous.series.filter(series => !values.series.some(next => next.key === series.key && next.sku === series.sku));
     if (deleted.length) {
       const protectedSkus = await snapshotSkus(transaction);
@@ -696,7 +712,7 @@ export async function saveSettings(db: Database, input: unknown, credentialId: s
     }
     const fields = changedFields(previous, values);
     if (fields.length === 0) return { version, values, changedFields: [] };
-    const { series, seasonalMultipliers, reorderSafetyWeeks, productSuppliers, askModel, askDailyCapGbp, ...base } = values;
+    const { series, seasonalMultipliers, reorderSafetyWeeks, productSuppliers, askModel, askDailyCapGbp, salesTargetYear, salesTargets, ...base } = values;
     const legacy = Object.fromEntries(Object.entries(row.values).filter(([key]) => legacySeriesKeys.includes(key)));
     await transaction.query('UPDATE pulse.settings SET values = $1, version = version + 1, updated_at = now() WHERE singleton = true', [JSON.stringify({ ...base, ...legacy })]);
     if (fields.some(field => field === 'series' || field.startsWith('series.'))) {
@@ -710,6 +726,10 @@ export async function saveSettings(db: Database, input: unknown, credentialId: s
     if (fields.includes('askModel') || fields.includes('askDailyCapGbp')) {
       await transaction.query(`INSERT INTO pulse.ask_settings (values) VALUES ($1)
         ON CONFLICT (singleton) DO UPDATE SET values = EXCLUDED.values`, [JSON.stringify({ askModel, askDailyCapGbp })]);
+    }
+    if (fields.some(field => ['salesTargetYear', 'salesTargets'].includes(field.split('.')[0]!))) {
+      await transaction.query(`INSERT INTO pulse.sales_target_settings (values) VALUES ($1)
+        ON CONFLICT (singleton) DO UPDATE SET values = EXCLUDED.values`, [JSON.stringify({ salesTargetYear, salesTargets })]);
     }
     for (const field of fields) {
       await transaction.query(`

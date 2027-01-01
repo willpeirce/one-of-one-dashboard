@@ -118,6 +118,8 @@ test('Home without Morning state performs one read, adds no property and retains
     // Part C: exact rendered diff against main f0c0714 adds only Handover in the account menu; see DECISIONS.
     // 18 Nov 2026: re-taken for the Home handover count against main 324804b. The only added line is the hidden
     // <a class="handover-flag" href="/handover" data-handover-flag hidden></a> after the review flag; removing it restores a6918cc4….
+    // 1 Jan 2027: re-taken for the sales target tracker after a line-by-line diff against main 284e4eb. Only the greeting block moved beside
+    // the period switch, #sales-road joined the top panel, the empty #hourly-below slot followed the profit pair and `road` joined the snapshot.
     assert.equal(markup.includes(morningLink), false);
     let pinned = markup;
     for (const part of morningNavigation) {
@@ -135,7 +137,7 @@ test('Home without Morning state performs one read, adds no property and retains
     assert.equal(pinned.split(allKits).length, 2);
     pinned = pinned.replace(allKits, allKits.replace('All kits ›', 'All kits'));
     assert.equal(createHash('sha256').update(pinned).digest('hex'),
-      'e12e4adda133a8e40accbfa60febdbc5bd3d2ede3de49a3f73b38fde97e3c4c0');
+      'c508b6041dd567c41df7a84b9702d1026cd3e89e11e04f702915a3b5ee4eab25');
   });
 });
 

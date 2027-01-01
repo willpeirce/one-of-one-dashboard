@@ -4,6 +4,7 @@ import { googleRisks, metaRisks } from '../ad-spend/risks.js';
 import { spendNeeds, type AdHeroInputs } from '../ad-spend/metrics.js';
 import type { Database } from '../db.js';
 import { addDays, ukToday } from '../hero-range.js';
+import { salesRoad } from './sales-road.js';
 import type { DashboardSnapshot, Detail, DialModel, Period, State } from '../dashboard-types.js';
 import type { Settings } from '../settings.js';
 import type { SourceHealth } from '../sources.js';
@@ -50,6 +51,8 @@ export async function applyShopifyDashboard(snapshot: DashboardSnapshot, db: Dat
   const checks = evaluateWatchdogs(facts, now, settings, context.observation, context.holidays, health, adsCheck);
   const stock = stockCover(facts, today, settings);
   const preparedRows = dailyRows(facts, today);
+  // Sample mode keeps its own invented year: the saved targets are never set beside sample sales.
+  if (facts.mode === 'live') snapshot.road = salesRoad(facts, settings, today, preparedRows);
   const ranges: Record<Period, [string, string, string]> = {
     today: [today, today, 'today so far'], yday: [addDays(today, -1), addDays(today, -1), 'yesterday'],
     '7d': [addDays(today, -7), addDays(today, -1), 'last 7 days'], '30d': [addDays(today, -30), addDays(today, -1), 'last 30 days'],

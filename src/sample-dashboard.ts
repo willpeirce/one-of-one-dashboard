@@ -7,6 +7,7 @@ import { formatNumber, formatPounds } from './money.js';
 import { sampleSeriesPaceCard } from './series-pace/presentation.js';
 import { appConfig } from './config.js';
 import { sampleReviews } from './judgeme/sample.js';
+import { sampleSalesRoad } from './sales-target.js';
 
 /**
  * Server-only presentation fixtures ported from docs/spec/mockup.html. These are
@@ -3128,6 +3129,7 @@ export function getSampleDashboard(settings?: Settings): DashboardSnapshot {
   const snapshot: DashboardSnapshot = { ...structuredClone(fixture), hero,
     bounds: { min: SAMPLE_START, max: SAMPLE_TODAY, today: SAMPLE_TODAY }, generatedAt: new Date().toISOString() };
   snapshot.reviews = sampleReviews();
+  snapshot.road = sampleSalesRoad();
   snapshot.textValues.t0033!.value = greetingAt(new Date());
   const bar = settings?.blendedMetaTripwireGbp;
   if (bar !== undefined) applyBlendedBar(snapshot, bar);

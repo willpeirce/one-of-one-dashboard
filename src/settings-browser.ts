@@ -3,6 +3,7 @@ import { seriesPaceDates } from './series-pace/dates.js';
 import { paceDate } from './series-pace/model.js';
 import { ukToday } from './hero-range.js';
 import { formatNumber, formatPounds } from './money.js';
+import { salesTargetTotal } from './sales-target.js';
 import { monthlyOverheadTotal, type OverheadItem } from './overheads.js';
 import { installPullToRefresh, reloadPageForRefresh } from './pull-refresh.js';
 import { inboundProductWarning } from './shopify/stock-gap.js';
@@ -93,6 +94,13 @@ function initializeSettings(form: HTMLFormElement): void {
     total.textContent = `Total this month: ${formatPounds(monthlyOverheadTotal(items, ukToday().slice(0, 7)))}`;
   }
 
+  function showSalesTargetTotal(): void {
+    const total = form.querySelector<HTMLElement>('[data-sales-target-total]');
+    if (!total) return;
+    total.textContent = salesTargetTotal(Array.from(form.querySelectorAll<HTMLInputElement>('[data-setting-path^="salesTargets."]'),
+      input => Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : 0));
+  }
+
   function showShopifyCosts(): void {
     const list = form.querySelector<HTMLElement>('[data-shopify-cost-map]');
     if (!list) return;
@@ -169,6 +177,7 @@ function initializeSettings(form: HTMLFormElement): void {
     showActorWarnings();
     showInboundWarnings();
     showOverheadsTotal();
+    showSalesTargetTotal();
     message.textContent = dirty ? 'You have unsaved changes.' : 'All changes saved.';
     message.removeAttribute('data-error');
   }
@@ -281,7 +290,7 @@ function initializeSettings(form: HTMLFormElement): void {
     // Only each campaign's Save confirms its owner. Keep rules for missing campaigns too.
     // Retain a saved map when the optional Issues editor is absent after a feature rollback.
     const issueTags = form.querySelector<HTMLInputElement>('#saved-gorgias-issue-tags');
-    const values: JsonObject = { seasonalMultipliers: [], metaOwners: structuredClone(savedMetaOwners),
+    const values: JsonObject = { seasonalMultipliers: [], salesTargets: [], metaOwners: structuredClone(savedMetaOwners),
       gorgiasIssueTags: JSON.parse(issueTags?.value ?? '[]') };
     form.querySelectorAll<SettingInput>('[data-setting-path]').forEach((input) => {
       if (!input.closest('[data-settings-list]')) setPath(values, input.dataset.settingPath!, inputValue(input));
@@ -323,6 +332,7 @@ function initializeSettings(form: HTMLFormElement): void {
     showActorWarnings();
     showInboundWarnings();
     showOverheadsTotal();
+    showSalesTargetTotal();
   }
 
   function saveValues(values: JsonObject, campaign?: HTMLElement): void {
@@ -409,6 +419,7 @@ function initializeSettings(form: HTMLFormElement): void {
     numberRows(list);
   });
   showOverheadsTotal();
+  showSalesTargetTotal();
   showActorWarnings();
   showInboundWarnings();
   showSeriesPaceDates();

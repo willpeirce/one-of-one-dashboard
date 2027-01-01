@@ -1456,5 +1456,6 @@ Will (1 Jan) asked for Home to track the year against the sales forecast and to 
 - **Orders a day** divides the money still needed each day by the average order of the last seven finished days. It is not a second target to maintain.
 - **No figure in the code.** This repository is public, so every month defaults to zero and Will enters the targets in Settings. Until then the panel links there. Sample mode shows its own invented, labelled year and never uses the saved targets.
 - **Storage.** Additive migration 081 adds `pulse.sales_target_settings`, as 079 and 080 did for theirs. The main settings document gains no key, so a revert can still read Settings. The audit log records which month changed, never the amount.
+- **Home's exact fold pin** in the Morning check was re-taken. The tiles start higher than before: 482.484375px at 390 wide (was 499.0625) and 397.625px at 1280 (was 405.625).
 - **Home's markup pin** was re-taken after a line-by-line diff against main 284e4eb. Only the greeting block, `#sales-road`, the empty `#hourly-below` slot and the `road` snapshot entry differ.
 - Considered: one bar for the whole year (an early month is a sliver of it, so it would look empty until spring); judging today's part day (rejected by the existing rule); a target in orders (the forecast is in money).
